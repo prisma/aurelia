@@ -1,9 +1,12 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { regionIds, type Region } from '../src/game/regions'
 import { origins } from '../src/directory'
 
-const token = process.env.PRISMA_SERVICE_TOKEN
-delete process.env.PRISMA_SERVICE_TOKEN
 const [command = 'build', target] = Bun.argv.slice(2)
+const token = process.env.PRISMA_SERVICE_TOKEN
+if (import.meta.main && command !== 'single') delete process.env.PRISMA_SERVICE_TOKEN
 
 type Service = {
   id: string
@@ -27,14 +30,11 @@ async function compile(path: string, target: 'bun' | 'browser') {
   return new Uint8Array(await result.outputs[0].arrayBuffer())
 }
 
-async function build() {
+async function gameFiles() {
   // Deliberately package only browser assets and the two compiled entrypoints.
   const files: Record<string, Uint8Array> = {
-    'compute.manifest.json': new TextEncoder().encode(
-      JSON.stringify({ manifestVersion: '1', entrypoint: 'bundle/src/server.js' })
-    ),
-    'bundle/src/server.js': await compile('src/server.ts', 'bun'),
-    'bundle/public/game.js': await compile('src/client/main.ts', 'browser'),
+    'src/server.js': await compile('src/server.ts', 'bun'),
+    'public/game.js': await compile('src/client/main.ts', 'browser'),
   }
   const assets = new Bun.Glob('public/**/*')
   for (const path of [...assets.scanSync({ onlyFiles: true })].sort()) {
@@ -44,11 +44,55 @@ async function build() {
       )
     )
       continue
-    files['bundle/' + path] = new Uint8Array(await Bun.file(path).arrayBuffer())
+    files[path] = new Uint8Array(await Bun.file(path).arrayBuffer())
   }
   for (const key of ['index.html', 'style.css', 'art/aurelia.webp', 'fonts/cinzel.woff2', 'audio/blade.wav']) {
-    if (!files['bundle/public/' + key]) throw Error('Missing ' + key)
+    if (!files['public/' + key]) throw Error('Missing ' + key)
   }
+  return files
+}
+
+// Three.js is a browser dependency. Bundling before the CLI traces the server
+// keeps the entire client available without shipping local tools or caches.
+export async function stageSingleRegion(dir: string) {
+  const files = await gameFiles()
+  for (const [path, data] of Object.entries(files)) await Bun.write(join(dir, path), data)
+  await Bun.write(
+    join(dir, 'package.json'),
+    JSON.stringify({
+      name: 'aurelia-solo',
+      private: true,
+      type: 'module',
+      packageManager: 'bun@1.5.0',
+      scripts: { start: 'bun src/server.js' },
+    })
+  )
+}
+
+async function deploySingleRegion() {
+  const dir = await mkdtemp(join(tmpdir(), 'aurelia-'))
+  try {
+    await stageSingleRegion(dir)
+    const cli = Bun.spawn([process.execPath, 'x', 'prisma@8.0.1', 'deploy', ...Bun.argv.slice(3)], {
+      cwd: dir,
+      env: { ...process.env, PRISMA_REGION: process.env.PRISMA_REGION || 'eu-central-1' },
+      stdin: 'inherit',
+      stdout: 'inherit',
+      stderr: 'inherit',
+    })
+    process.exitCode = await cli.exited
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+async function build() {
+  const files: Record<string, Uint8Array> = {
+    'compute.manifest.json': new TextEncoder().encode(
+      JSON.stringify({ manifestVersion: '1', entrypoint: 'bundle/src/server.js' })
+    ),
+  }
+  for (const [path, data] of Object.entries(await gameFiles())) files['bundle/' + path] = data
   const hash = new Bun.CryptoHasher('sha256')
   for (const [path, data] of Object.entries(files)) hash.update(path).update(data)
   const release = hash.digest('hex').slice(0, 12)
@@ -176,13 +220,14 @@ async function deploy(
 }
 
 async function main() {
+  if (command === 'single') return deploySingleRegion()
   if (command === 'build') {
     const { blob } = await build()
     await Bun.write('output/aurelia-compute.tar.gz', blob)
     return
   }
   if (command !== 'deploy' || !target || (target !== 'all' && !regionIds.includes(target as Region)))
-    throw Error('Use bun run compute build or bun run compute deploy <region|all>')
+    throw Error('Use bun run deploy, bun run compute build or bun run compute deploy <region|all>')
   const found = await services()
   const config = JSON.stringify(
     Object.fromEntries(regionIds.map((id) => [id, domain(found[id].appEndpointDomain)]))
@@ -203,7 +248,9 @@ async function main() {
   )
   if (result.some((r) => r.status === 'rejected')) process.exitCode = 1
 }
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : 'Deployment failed')
-  process.exitCode = 1
-})
+if (import.meta.main) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : 'Deployment failed')
+    process.exitCode = 1
+  })
+}

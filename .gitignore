@@ -4,6 +4,7 @@ coverage
 *.log
 *.tsbuildinfo
 .playwright-cli
+.prisma/output
 .DS_Store
 .env*
 *.pem

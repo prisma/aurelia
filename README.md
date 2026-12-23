@@ -2,13 +2,13 @@
 
 A real-time strategy game and **WebSockets demo for [Prisma Compute](https://www.prisma.io/compute)**. Two to five commanders lead up to 2,960 soldiers into battle. One Bun process in the region you choose runs the entire match, from the first cavalry charge to the last soldier standing.
 
-[**Play Aurelia**](https://cw4q9ryc7zo8cvauqxt1bysj.ewr.prisma.build/) · [Skip to the regional lobby](https://cw4q9ryc7zo8cvauqxt1bysj.ewr.prisma.build/regions) · [Run locally](#run-locally) · [Deploy to Compute](docs/deployment.md)
+[**Play Aurelia**](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/) · [Skip to the regional lobby](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) · [Run locally](#run-locally) · [Deploy to Compute](#deploy-to-prisma-compute)
 
-[![Aurelia on Prisma Compute. Five regional lobbies show waiting players, a countdown and a live battle you can watch.](docs/images/regions.jpg)](https://cw4q9ryc7zo8cvauqxt1bysj.ewr.prisma.build/regions)
+[![Aurelia on Prisma Compute. Five regional lobbies show waiting players, a countdown and a live battle you can watch.](docs/images/regions.jpg)](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions)
 
 ## Try it in two tabs
 
-1. Open the [lobby](https://cw4q9ryc7zo8cvauqxt1bysj.ewr.prisma.build/regions) and **Join** a nearby region. If you’re alone, choose **Add computer player**. With friends, join the same region. Choose **Start now** when ready.
+1. Open the [lobby](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) and **Join** a nearby region. If you’re alone, choose **Add computer player**. With friends, join the same region. Choose **Start now** when ready.
 2. Open the lobby in a second tab and choose **Watch**. You'll see the same battle with an independent camera. Spectators take no player seats.
 3. After the flyover, press **5** in the first tab to select the cavalry, **G** to engage, then **F** to ride with them. Press **F** again to return to command.
 4. Press **N** for live WebSocket activity. Compare the rate of incoming state updates with the frame rate of the 3D scene.
@@ -50,6 +50,20 @@ Open [localhost:3000](http://localhost:3000) for the intro or [go straight to th
 | `bun run regions` | Run five independent services and open the [local regional lobby](http://127.0.0.1:4010/regions). |
 | `bun run check` and `bun run test` | Type-check the project and run the simulation, rendering and WebSocket tests. |
 | `bun run compute build` | Package the server, client and game assets for Compute. |
+
+## Deploy to Prisma Compute
+
+To host one game in one region, run these commands from the repository root with Bun and [Node.js](https://nodejs.org/) installed. Choose your Prisma workspace when the browser opens.
+
+```sh
+bun install --frozen-lockfile
+bunx prisma@8.0.1 auth login
+bun run deploy
+```
+
+Share the URL the CLI prints. After the intro, everyone joins the same waiting room. WebSockets work out of the box.
+
+The first deploy creates `aurelia-solo` in Frankfurt. Run `bun run deploy` again to update it. To choose another region, see the [deployment guide](docs/deployment.md#single-region).
 
 [Controls and tactics](docs/gameplay.md) · [WebSocket protocol](docs/websockets.md) · [Regional deployment and testing](docs/deployment.md)
 

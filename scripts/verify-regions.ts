@@ -83,10 +83,12 @@ function connect(url: string, spectator: boolean, token = '') {
   }
 }
 
-async function verify(id: Region, url: string, peer: string, count: number) {
-  const health = await get<{ ok: boolean; region: string; release: string; bun: string }>(url + '/health')
+async function verify(id: Region | 'local', url: string, peer: string, count: number) {
+  const health = await get<{ ok: boolean; region: string; release?: string; bun: string }>(url + '/health')
   assert.equal(health.ok, true)
   assert.equal(health.region, id)
+  const label = id === 'local' ? new URL(url).host : id
+  const version = health.release ? label + ' ' + health.release : label
   const status = () => get<LobbyStatus>(url + '/api/lobby')
   const before = await status()
   assert.equal(before.region, id)
@@ -94,11 +96,11 @@ async function verify(id: Region, url: string, peer: string, count: number) {
   assert.equal(many.region, id)
   assert.deepEqual(
     many.regions.map((r) => r.status?.region),
-    regionIds
+    targets.map((t) => t.id)
   )
   assert.deepEqual(
     many.regions.map((r) => r.url),
-    targets.map((t) => t.url)
+    targets.map((t) => (t.id === 'local' ? '' : t.url))
   )
   const clients: ReturnType<typeof connect>[] = []
   const open = (spectator: boolean, token = '') => {
@@ -112,13 +114,7 @@ async function verify(id: Region, url: string, peer: string, count: number) {
       await s.wait(() => true, 'spectator seat and pong')
       assert.equal(s.id, null)
       assert.equal(s.resume, '')
-      console.log(
-        id,
-        health.release ?? 'local',
-        'HTTP directory OK, spectator WebSocket OK, ping',
-        s.ping,
-        'ms'
-      )
+      console.log(version, 'HTTP directory OK, spectator WebSocket OK, ping', s.ping, 'ms')
       return
     }
     assert.ok(before.stage === 'waiting' && before.players === 0, id + ' is busy')
@@ -136,7 +132,7 @@ async function verify(id: Region, url: string, peer: string, count: number) {
     const waiting = await status()
     assert.equal(waiting.stage, 'countdown')
     assert.equal(waiting.waiting, count)
-    console.log(id, count, 'commanders, ping', first.ping, 'ms')
+    console.log(label, count, 'commanders, ping', first.ping, 'ms')
     first.send({ type: 'start' })
     const start = await first.wait((s) => s.stage === 'battle', 'start')
     assert.equal(start.players.length, count)
@@ -147,7 +143,7 @@ async function verify(id: Region, url: string, peer: string, count: number) {
     assert.equal(spectator.resume, '')
     assert.equal(seen.battle!.serial, start.battle!.serial)
     assert.equal(seen.battle!.ranks!.length, count * ARMY_SIZE * STRIDE)
-    // Read this room through a different Compute service.
+    // A regional lobby also has to be visible through a different service.
     let remote: LobbyStatus | null | undefined
     for (let i = 0; i < 5; i++) {
       const directory = await get<Directory>(peer + '/api/regions?region=' + id)
@@ -193,10 +189,9 @@ async function verify(id: Region, url: string, peer: string, count: number) {
     assert.equal(spectator.id, null)
     assert.equal((await status()).waiting, count)
     console.log(
-      id,
-      health.release ?? 'local',
+      version,
       spectator.binary,
-      'spectator frames, cross-region status, orders, role checks, reconnect and rematch OK'
+      'spectator frames, lobby status, orders, role checks, reconnect and rematch OK'
     )
   } finally {
     for (const c of clients) c.close()
@@ -210,14 +205,17 @@ async function verify(id: Region, url: string, peer: string, count: number) {
 }
 
 const first = await get<Directory>(new URL('/api/regions', base).href)
-const targets = origins(
-  first.region,
-  JSON.stringify(Object.fromEntries(first.regions.map((r) => [r.id, r.url])))
-)
-assert.deepEqual(
-  targets.map((t) => t.id),
-  regionIds
-)
+// Standalone servers advertise an empty relative origin, including on Compute.
+const standalone = first.region === 'local'
+const targets = standalone
+  ? [{ id: 'local' as const, url: new URL(base).origin }]
+  : origins(first.region, JSON.stringify(Object.fromEntries(first.regions.map((r) => [r.id, r.url]))))
+if (!standalone) {
+  assert.deepEqual(
+    targets.map((t) => t.id),
+    regionIds
+  )
+}
 const runs = await Promise.allSettled(
   targets.map(({ id, url }, i) => verify(id, url, targets[(i + 1) % targets.length].url, 2 + (i % 4)))
 )
@@ -226,4 +224,5 @@ for (const [index, r] of runs.entries())
     console.error(targets[index].id, r.reason)
     process.exitCode = 1
   }
-if (!process.exitCode) console.log('All', targets.length, 'regions passed.')
+if (!process.exitCode)
+  console.log(standalone ? 'Standalone game passed.' : `All ${targets.length} regions passed.`)

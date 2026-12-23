@@ -15,6 +15,7 @@
     "dev": "bun --watch src/server.ts",
     "five": "bun scripts/five.ts",
     "regions": "bun scripts/regions.ts",
+    "deploy": "bun scripts/compute.ts single",
     "compute": "bun scripts/compute.ts",
     "verify": "bun scripts/verify-regions.ts",
     "check": "tsc --noEmit",

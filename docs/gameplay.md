@@ -1,6 +1,6 @@
 # Playing Aurelia
 
-[Open the lobby](https://cw4q9ryc7zo8cvauqxt1bysj.ewr.prisma.build/regions) and choose a region close to the people playing. Everyone in a match needs to pick the same region.
+[Open the lobby](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) and choose a region close to the people playing. Everyone in a match needs to pick the same region.
 
 ## Join or watch
 

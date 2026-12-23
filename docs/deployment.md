@@ -15,15 +15,27 @@ Open [the local game](http://localhost:3000) or [skip the intro](http://localhos
 - `bun run five` starts an isolated room on a free loopback port with [four additional WebSocket clients](../scripts/five.ts). The browser occupies the fifth seat.
 - `bun run regions` starts five [local services](../scripts/regions.ts) on loopback ports 4010–4014. Open [the directory](http://127.0.0.1:4010/regions). Set `PORT` to change the first port. Ctrl+C stops all five processes.
 
+## Single region
+
+Follow the [single-region quick start](../README.md#deploy-to-prisma-compute) with Bun 1.5 and a [Node.js version supported by the Prisma CLI](https://www.prisma.io/docs/prisma-compute/deploy). The default project is `aurelia-solo` in Frankfurt (`eu-central-1`). To host in US East instead, use the following command for the first deploy and each update.
+
+```sh
+PRISMA_REGION=us-east-1 bun run deploy
+```
+
+Use one of the region IDs below. To deploy a separate copy, pass a new project name, for example `bun run deploy --name my-aurelia`. Keep the same project name and region for updates.
+
+[The deploy script](../scripts/compute.ts) bundles the Bun server, the browser client including Three.js, and the public game assets in a temporary directory. It runs [`prisma deploy`](https://www.prisma.io/docs/cli/deploy) there and removes the directory afterwards. The game reads `PORT` and serves HTTP and WebSockets on the same port. A standalone game skips region selection and reports `local` at `/health`, even on Compute.
+
 ## Regional services
 
 | Region | Compute ID | Live directory |
 | --- | --- | --- |
-| US East | `us-east-1` | [US East lobby](https://cw4q9ryc7zo8cvauqxt1bysj.ewr.prisma.build/regions) |
-| US West | `us-west-1` | [US West lobby](https://l6m17f0pmezsa8bnx3y8wswh.sjc.prisma.build/regions) |
-| Frankfurt | `eu-central-1` | [Frankfurt lobby](https://g8tpaigmanybsk9kl0rbf6p1.fra.prisma.build/regions) |
-| Tokyo | `ap-northeast-1` | [Tokyo lobby](https://i310q7ih4wm4oebnw4f3z545.nrt.prisma.build/regions) |
-| Singapore | `ap-southeast-1` | [Singapore lobby](https://eq38kj6mq73ykqobbz18pynt.sin.prisma.build/regions) |
+| US East | `us-east-1` | [US East lobby](https://t49c4tm8aheya0z6gz1vvrum.ewr.prisma.build/regions) |
+| US West | `us-west-1` | [US West lobby](https://qfr7w2yr3knhr4j4vjmqykul.sjc.prisma.build/regions) |
+| Frankfurt | `eu-central-1` | [Frankfurt lobby](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) |
+| Tokyo | `ap-northeast-1` | [Tokyo lobby](https://leg7s8n9jdvm7yy6lsgfjij6.nrt.prisma.build/regions) |
+| Singapore | `ap-southeast-1` | [Singapore lobby](https://oe7xv6fcnyioxtlqe49pjnq3.sin.prisma.build/regions) |
 
 Each [region](../src/game/regions.ts) serves the same list. The browser requests individual rows from the current service every 2.6 seconds while the list is visible. The [directory](../src/directory.ts) reads its own row from memory and fetches peer summaries over HTTPS. It coalesces concurrent requests and caches each completed response for 1.2 seconds. A slow peer only delays its own row.
 
@@ -55,9 +67,7 @@ PORT=3100 bun "$release/bundle/src/server.js"
 
 Open [the packaged game](http://localhost:3100/play). Packaging does not create services or deploy code.
 
-## Deploy your own copy
-
-For a single standalone game, follow [Prisma Compute's getting started guide](https://www.prisma.io/docs/compute/getting-started) with the repository's `start` script. The game reads `PORT` and defaults to `0.0.0.0:3000`. Leave the regional variables unset.
+## Deploy the five-region lobby
 
 To reproduce the five-region deployment, create a Compute project with one service per row above. Give each service the logical ID `aurelia-<region>`, for example `aurelia-us-east-1`, and place it in the corresponding region. The deployment script discovers existing services and their public domains. It expects the full set even when promoting a single region.
 
@@ -86,10 +96,12 @@ See [WebSockets and idle timeouts on Compute](https://www.prisma.io/docs/compute
 
 ## Verify the deployment
 
-[The verification script](../scripts/verify-regions.ts) discovers all five regions using any one regional origin. Its default mode checks HTTP health and directory consistency, opens a read-only spectator socket in each region and confirms the seat response and ping/pong. It needs no service token and starts no matches.
+[The verification script](../scripts/verify-regions.ts) accepts the URL of a standalone game or any regional lobby. It checks HTTP health and directory consistency, opens a read-only spectator socket on each service and confirms the seat response and ping/pong. It needs no service token and starts no matches by default.
+
+Replace the URL below with the URL printed by your deploy to check your own game.
 
 ```sh
-bun run verify https://cw4q9ryc7zo8cvauqxt1bysj.ewr.prisma.build
+bun run verify https://dkzii8clwuf89o6to882ramh.fra.prisma.build
 ```
 
 For an end-to-end match test, run `bun run regions` first. In another terminal, target your **empty local rooms**.

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#120e0a" />
+    <title>Aurelia · Legions at War</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/art/aurelia.webp" as="image" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-view="loading" data-region="">
+    <main id="stage">
+      <canvas id="world" aria-label="Battle of the Aurelian Vale"></canvas>
+      <div id="mural"></div>
+      <canvas id="embers"></canvas>
+      <div id="shade"></div>
+      <div id="brand">
+        <svg viewBox="0 0 28 34">
+          <path
+            fill-rule="evenodd"
+            d="M10.8 1.6a1.65 1.65 0 0 1 2.91.1l13.6 27a1.6 1.6 0 0 1-1 2.24l-18 2.7a1.65 1.65 0 0 1-1.76-.92L.42 21.57a1.7 1.7 0 0 1 .02-1.72L10.8 1.6ZM13 7.1 9.26 30.4l14.49-2.2L13 7.1Z"
+          /></svg
+        >Prisma <b>Compute</b>
+      </div>
+      <div id="tools">
+        <button
+          id="follow"
+          class="disc"
+          title="Follow selection · F"
+          aria-label="Follow selection"
+          aria-pressed="false"
+        >
+          <span data-icon="camera"></span><span class="label">Follow</span><kbd>F</kbd>
+        </button>
+        <button id="help" class="disc" title="How to play" aria-label="How to play" data-icon="help"></button>
+        <button
+          id="sound"
+          class="disc"
+          title="Enable sound"
+          aria-label="Enable sound"
+          data-icon="muted"
+        ></button>
+        <button id="full" class="disc" title="Full screen" aria-label="Full screen" data-icon="full"></button>
+      </div>
+      <section id="cinema">
+        <div class="letter top"></div>
+        <div class="letter bottom"></div>
+        <div id="caption"></div>
+        <button id="skip" class="text-btn">Skip intro <span data-icon="skip"></span></button>
+        <div id="film-progress"></div>
+      </section>
+      <section id="menu">
+        <div class="insignia">
+          <div class="crest" data-icon="eagle"></div>
+          <h1>Aurelia</h1>
+          <p class="subtitle"><i></i>Legions at War<i></i></p>
+        </div>
+        <div id="lobby">
+          <a id="change-region" class="text-btn" href="/regions" hidden
+            ><span data-icon="back"></span><span></span> · Change region</a
+          >
+          <div id="slots"></div>
+          <div id="waiting" role="status">Joining the lobby…</div>
+          <div id="action"><button id="ready" class="primary" disabled>Connecting…</button></div>
+        </div>
+        <nav id="regions" aria-labelledby="regions-title" hidden>
+          <h2 id="regions-title">Choose a region</h2>
+          <div id="region-list"></div>
+        </nav>
+      </section>
+      <div id="availability" role="status"><i></i><span>Checking regions…</span></div>
+      <button id="connection" title="WebSocket activity (N)">
+        <i></i><span id="connection-text">Connecting</span><span id="latency"></span>
+      </button>
+      <aside id="traffic" hidden aria-label="WebSocket activity">
+        <button id="traffic-close" aria-label="Close WebSocket activity" data-icon="cross"></button>
+        <strong>WebSocket activity</strong>
+        <canvas width="768" height="130" aria-label="Decoded traffic over twelve seconds"></canvas>
+        <dl>
+          <dt>Commander</dt>
+          <dd id="ws-status"></dd>
+          <dt>Round trip</dt>
+          <dd id="ws-ping"></dd>
+          <dt>State updates</dt>
+          <dd id="ws-rate"></dd>
+          <dt>Incoming state</dt>
+          <dd id="ws-bytes"></dd>
+        </dl>
+        <dl id="render-stats" aria-label="Rendering over the last two seconds">
+          <dt>Frame rate</dt>
+          <dd id="frame-rate"></dd>
+          <dt>Frame time (p95)</dt>
+          <dd id="frame-time"></dd>
+          <dt>3D buffer</dt>
+          <dd id="frame-size"></dd>
+        </dl>
+      </aside>
+      <button id="replay" class="text-btn"><span data-icon="replay"></span>Replay intro</button>
+      <section id="opening" hidden aria-label="Battlefield flyover">
+        <div class="letter top"></div>
+        <div class="letter bottom">
+          <div id="panorama"><i></i><strong></strong><span></span></div>
+          <div id="until">Command opens in <time>00:20</time></div>
+          <div id="opening-progress"></div>
+        </div>
+      </section>
+      <section id="game">
+        <div id="markers"></div>
+        <div id="ranks"></div>
+        <div id="battle-status"></div>
+        <div id="select-box"></div>
+        <div id="mini">
+          <canvas width="520" height="520" aria-label="Tactical map"></canvas><span>N</span>
+          <button
+            id="expand-map"
+            type="button"
+            aria-label="Expand tactical map"
+            title="Expand tactical map · M"
+            aria-expanded="false"
+          >
+            <i data-icon="full"></i><i data-icon="exit"></i><kbd>M</kbd>
+          </button>
+          <small>Click to look · Right-click to march</small>
+        </div>
+        <div id="cards"></div>
+        <div id="orders"></div>
+        <div id="instruction"></div>
+        <div id="notice" role="status"></div>
+        <div id="result" class="veil" hidden></div>
+      </section>
+      <aside id="spectator" aria-label="Spectating">
+        <span data-icon="eye"></span><strong>Spectating</strong><span id="spectator-region"></span>
+        <a href="/regions"><span data-icon="back"></span>Regions</a>
+      </aside>
+      <div id="follow-caption">
+        <strong id="watching"></strong><span id="manoeuvre"></span><strong id="pursuit"></strong>
+      </div>
+      <div id="orbit-tools">
+        <div id="follow-switch" role="group" aria-label="Switch followed cohort"></div>
+        <button id="lead-attack" type="button" title="Engage this cohort (G)">
+          <span data-icon="swords"></span>Engage <kbd>G</kbd>
+        </button>
+        <span class="orbit-hint">Drag to orbit &nbsp;·&nbsp; Scroll to zoom</span>
+      </div>
+      <button id="command" class="text-btn" hidden>Return to command <kbd>F</kbd></button>
+      <div id="offline" hidden>Reconnecting to the battlefield…</div>
+      <dialog id="dialog"></dialog>
+      <div id="error" hidden></div>
+    </main>
+    <script type="module" src="/game.js"></script>
+  </body>
+</html>

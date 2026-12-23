@@ -1,0 +1,37 @@
+{
+  "name": "aurelia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A real-time multiplayer strategy game demonstrating WebSockets on Prisma Compute with Bun and Three.js.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prisma/aurelia.git"
+  },
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "start": "bun src/server.ts",
+    "dev": "bun --watch src/server.ts",
+    "five": "bun scripts/five.ts",
+    "regions": "bun scripts/regions.ts",
+    "compute": "bun scripts/compute.ts",
+    "verify": "bun scripts/verify-regions.ts",
+    "check": "tsc --noEmit",
+    "test": "bun test",
+    "effects": "bun scripts/effects.ts",
+    "balance": "bun tests/balance.ts"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2",
+    "bun": "1.5.0"
+  },
+  "trustedDependencies": [
+    "bun"
+  ]
+}
